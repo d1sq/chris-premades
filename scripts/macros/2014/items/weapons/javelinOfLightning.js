@@ -1,4 +1,4 @@
-import {activityUtils, animationUtils, dialogUtils, effectUtils, genericUtils, itemUtils, templateUtils, workflowUtils} from '../../../../utils.js';
+import {activityUtils, animationUtils, dialogUtils, effectUtils, genericUtils, itemUtils, regionUtils, templateUtils, workflowUtils} from '../../../../utils.js';
 async function early({workflow}) {
     if (!workflow.item.system.uses.value || !workflow.targets.size) return;
     let selection = await dialogUtils.confirm(workflow.item.name, genericUtils.format('CHRISPREMADES.Dialog.Use', {itemName: workflow.item.name}));
@@ -19,7 +19,9 @@ async function early({workflow}) {
         width: 5
     };
     genericUtils.setProperty(workflow, 'chrisPremades.javelinOfLightningUsed', true);
-    let [template] = await canvas.scene.createEmbeddedDocuments('MeasuredTemplate', [templateData]);
+    // v14: MeasuredTemplate is gone; create a Region with the equivalent ray shape.
+    let regionData = regionUtils.templateDataToRegionData(templateData, {name: workflow.item.name});
+    let [template] = await canvas.scene.createEmbeddedDocuments('Region', [regionData]);
     let effectData = {
         name: genericUtils.format('CHRISPREMADES.GenericEffects.TemplateEffect', {itemName: workflow.item.name}),
         img: workflow.item.img,

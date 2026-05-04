@@ -1,6 +1,6 @@
 import {Summons} from '../../../../../lib/summons.js';
 import {Teleport} from '../../../../../lib/teleport.js';
-import {activityUtils, compendiumUtils, constants, dialogUtils, effectUtils, errors, genericUtils, itemUtils, templateUtils, tokenUtils, workflowUtils} from '../../../../../utils.js';
+import {activityUtils, compendiumUtils, constants, dialogUtils, effectUtils, errors, genericUtils, itemUtils, regionUtils, templateUtils, tokenUtils, workflowUtils} from '../../../../../utils.js';
 
 async function use({workflow}) {
     let rageEffect = effectUtils.getEffectByIdentifier(workflow.actor, 'rage');
@@ -192,7 +192,9 @@ async function use({workflow}) {
                 fillColor: game.user.color
             };
             // This looks bad but actually it's good, they'll be allowed to do this and it means not socketing game.user
-            let [template] = await canvas.scene.createEmbeddedDocuments('MeasuredTemplate', [templateData]);
+            // v14: MeasuredTemplate -> Region.
+            let regionData = regionUtils.templateDataToRegionData(templateData, {name: 'Flowers and Vines'});
+            let [template] = await canvas.scene.createEmbeddedDocuments('Region', [regionData]);
             await tokenUtils.attachToToken(workflow.token, [template.uuid]);
             effect = await effectUtils.createEffect(workflow.actor, effectData, {parentEntity: rageEffect, identifier: 'wildSurge'});
             await effectUtils.addDependent(effect, [template]);

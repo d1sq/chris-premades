@@ -11,8 +11,9 @@ async function early({trigger, workflow}) {
 }
 async function use({trigger, workflow}) {
     if (!workflow.template) return;
-    let darknessTemplates = workflow.template.parent.templates.filter(template => template.flags['chris-premades']?.template?.visibility?.magicalDarkness).filter(template => templateUtils.overlap(workflow.template, template));
-    await genericUtils.deleteEmbeddedDocuments(workflow.template.parent, 'MeasuredTemplate', darknessTemplates.map(i => i.id));
+    // v14: scene.templates -> scene.regions; embedded type 'MeasuredTemplate' -> 'Region'.
+    let darknessTemplates = workflow.template.parent.regions.filter(template => template.flags['chris-premades']?.template?.visibility?.magicalDarkness).filter(template => templateUtils.overlap(workflow.template, template));
+    await genericUtils.deleteEmbeddedDocuments(workflow.template.parent, 'Region', darknessTemplates.map(i => i.id));
 }
 async function added({trigger: {entity: item, actor}}) {
     let channelDivinity = itemUtils.getItemByIdentifier(actor, 'channelDivinity');

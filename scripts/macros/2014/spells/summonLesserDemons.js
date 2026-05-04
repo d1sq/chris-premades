@@ -1,5 +1,5 @@
 import {Summons} from '../../../lib/summons.js';
-import {animationUtils, compendiumUtils, constants, dialogUtils, effectUtils, genericUtils, itemUtils, socketUtils, templateUtils, workflowUtils} from '../../../utils.js';
+import {animationUtils, compendiumUtils, constants, dialogUtils, effectUtils, genericUtils, itemUtils, regionUtils, socketUtils, templateUtils, workflowUtils} from '../../../utils.js';
 async function use({workflow}) {
     let concentrationEffect = effectUtils.getConcentrationEffect(workflow.actor, workflow.item);
     let monsterCompendium = genericUtils.getCPRSetting('monsterCompendium');
@@ -63,13 +63,15 @@ async function use({workflow}) {
     let drawTemplate = await dialogUtils.confirm(workflow.item.name, 'CHRISPREMADES.Macros.SummonLesserDemons.Draw');
     if (!drawTemplate) return;
     let templateData = {
-        t: CONST.MEASURED_TEMPLATE_TYPES.CIRCLE,
+        t: 'circle',
         distance: 2.5 * workflow.token.document.width,
         x: workflow.token.center.x,
         y: workflow.token.center.y,
         borderColor: '#941010'
     };
-    let [template] = await genericUtils.createEmbeddedDocuments(canvas.scene, 'MeasuredTemplate', [templateData]);
+    // v14: MeasuredTemplate -> Region.
+    let regionData = regionUtils.templateDataToRegionData(templateData, {name: workflow.item.name});
+    let [template] = await genericUtils.createEmbeddedDocuments(canvas.scene, 'Region', [regionData]);
     let effect = effectUtils.getEffectByIdentifier(workflow.actor, 'summonLesserDemons');
     effectUtils.addDependent(effect, [template]);
     if (!animationUtils.jb2aCheck()) return;

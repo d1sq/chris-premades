@@ -20,6 +20,12 @@ async function early({workflow}) {
         width: 10,
         angle: 0
     };
+    // v14 TODO: CONFIG.MeasuredTemplate and game.dnd5e.canvas.AbilityTemplate.drawPreview()
+    // were the v13 path for interactive multi-template placement. v14 dnd5e v5.3+ provides
+    // a Region-based ability template helper, but its drawPreview API isn't wired in here.
+    // Until that helper is mapped, fail loudly so the spell isn't silently broken.
+    throw new Error('chris-premades v14: Fire Storm interactive multi-template placement requires the dnd5e v5.3+ Region ability template helper, which is not yet wired here.');
+    // eslint-disable-next-line no-unreachable
     let templateDoc = new CONFIG.MeasuredTemplate.documentClass(templateData, {parent: canvas.scene});
     let templates = [];
     await workflow.actor.sheet.minimize();
