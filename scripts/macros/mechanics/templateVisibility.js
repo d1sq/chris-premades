@@ -4,7 +4,9 @@ async function check(workflow) {
     if (!workflowUtils.isAttackType(workflow, 'attack')) return;
     let target = workflow.targets.first();
     let source = workflow.token;
-    let templates = source.scene.templates.filter(template => {
+    // v14: scene.templates is gone — iterate scene.regions instead. Region is the new
+    // home for AOE/area-of-effect data including the chris-premades visibility flags.
+    let templates = source.scene.regions.filter(template => {
         if (!template.flags['chris-premades']?.template?.visibility?.obscured) return false;
         let testRay = new foundry.canvas.geometry.Ray(source.center, target.center);
         return templateUtils.rayIntersectsTemplate(template, testRay);

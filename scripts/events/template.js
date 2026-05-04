@@ -90,20 +90,27 @@ async function executeMacroPass(templates, pass, token, options) {
     for (let i of triggers) await executeMacro(i, options);
     return triggers.length;
 }
-async function updateMeasuredTemplate(template, updates, context, userId) {
+async function updateRegion(template, updates, context, userId) {
     if (!socketUtils.isTheGM()) return;
-    let moved = updates.x || updates.y;
+    // v14: Region position changes come through `updates.shapes` (or x/y on a shape).
+    let moved = updates.shapes || updates.x || updates.y;
     if (!moved) return;
-    await attach.updateAttachments(template, {x: template.x - context['chris-premades'].oldPosition.x, y: template.y - context['chris-premades'].oldPosition.y});
+    let oldPos = context['chris-premades']?.oldPosition;
+    let bounds = template.object?.bounds ?? template.bounds;
+    if (oldPos && bounds) {
+        let newX = bounds.x + (bounds.width ?? 0) / 2;
+        let newY = bounds.y + (bounds.height ?? 0) / 2;
+        await attach.updateAttachments(template, {x: newX - oldPos.x, y: newY - oldPos.y});
+    }
     await executeMacroPass([template], 'moved');
     await templateExtension.templateEffectMoved(template);
 }
-async function deleteMeasuredTemplate(template) {
+async function deleteRegion(template) {
     if (!socketUtils.isTheGM() || !template.id) return;
     await executeMacroPass([template], 'deleted');
     await templateExtension.templateEffectDeleted(template);
 }
-async function createMeasuredTemplate(template) {
+async function createRegion(template) {
     if (!socketUtils.isTheGM()) return;
     await genericUtils.sleep(150);
     await executeMacroPass([template], 'created');
@@ -112,7 +119,7 @@ async function createMeasuredTemplate(template) {
 export let templateEvents = {
     collectMacros,
     executeMacroPass,
-    updateMeasuredTemplate,
-    deleteMeasuredTemplate,
-    createMeasuredTemplate
+    updateRegion,
+    deleteRegion,
+    createRegion
 };

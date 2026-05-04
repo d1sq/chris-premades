@@ -16,9 +16,10 @@ function placeableRefresh(placeable) {
     if (placeable.controlled) placeable.controlIcon.border.visible = true;
 }
 function canvasReady() {
+    // v14: MeasuredTemplate layer is gone, replaced by Region layer.
     canvas.getLayerByEmbeddedName('AmbientLight').options.controllableObjects = true;
     canvas.getLayerByEmbeddedName('AmbientSound').options.controllableObjects = true;
-    canvas.getLayerByEmbeddedName('MeasuredTemplate').options.controllableObjects = true;
+    canvas.getLayerByEmbeddedName('Region')?.options && (canvas.getLayerByEmbeddedName('Region').options.controllableObjects = true);
     canvas.getLayerByEmbeddedName('Note').options.controllableObjects = true;
 }
 function selectToolPatch(...args) {
@@ -28,7 +29,7 @@ function selectToolPatch(...args) {
 async function init() {
     Hooks.on('getSceneControlButtons', getControlButtons);
     Hooks.on('canvasReady', canvasReady);
-    let types = ['AmbientSound', 'MeasuredTemplate', 'AmbientLight', 'Note'];
+    let types = ['AmbientSound', 'Region', 'AmbientLight', 'Note'];
     for (let i of types) Hooks.on('refresh' + i, placeableRefresh);
     Hooks.on('drawNote', async (note) => {
         await genericUtils.sleep(10);

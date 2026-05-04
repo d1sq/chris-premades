@@ -67,7 +67,6 @@ export function registerHooks() {
     Hooks.on('getHeaderControlsItemSheet5e', appendHeaderControl);
     Hooks.on('getHeaderControlsActorSheetV2', appendHeaderControl);
     Hooks.on('getHeaderControlsActiveEffectConfig', appendHeaderControl);
-    Hooks.on('getHeaderControlsMeasuredTemplateConfig', appendHeaderControl);
     Hooks.on('getHeaderControlsRegionConfig', appendHeaderControl);
 
     // Overtime DC helper
@@ -130,11 +129,10 @@ export function registerHooks() {
     Hooks.on('preDeleteItem', equipment.remove);
     Hooks.on('preCreateItem', equipment.addOrUpdate);
     Hooks.on('dnd5e.restCompleted', rest);
-    Hooks.on('preCreateMeasuredTemplate', template.preCreateMeasuredTemplate);
-    //Hooks.on('preCreateRegion', region.preCreateRegion);
+    Hooks.on('preCreateRegion', template.preCreateRegion);
 
     // Template Attachments
-    Hooks.on('preUpdateMeasuredTemplate', template.preUpdateMeasuredTemplate);
+    Hooks.on('preUpdateRegion', template.preUpdateRegion);
 
     //Circle Casting
     Hooks.on('preDeleteActiveEffect', concentration.preRemove);
@@ -156,9 +154,9 @@ export function registerHooks() {
         Hooks.on('moveToken', movementEvents.moveToken);
         Hooks.on('createActiveEffect', conditions.createActiveEffect);
         Hooks.on('deleteActiveEffect', conditions.deleteActiveEffect);
-        Hooks.on('updateMeasuredTemplate', templateEvents.updateMeasuredTemplate);
-        Hooks.on('deleteMeasuredTemplate', templateEvents.deleteMeasuredTemplate);
-        Hooks.on('createMeasuredTemplate', templateEvents.createMeasuredTemplate);
+        Hooks.on('updateRegion', templateEvents.updateRegion);
+        Hooks.on('deleteRegion', templateEvents.deleteRegion);
+        Hooks.on('createRegion', templateEvents.createRegion);
         Hooks.on('createToken', auras.createToken);
         Hooks.on('deleteToken', auras.deleteToken);
         Hooks.on('canvasReady', auras.canvasReady);

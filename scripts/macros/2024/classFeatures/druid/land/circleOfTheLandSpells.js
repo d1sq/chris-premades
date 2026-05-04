@@ -39,7 +39,7 @@ async function use({workflow}) {
     await genericUtils.createEmbeddedDocuments(workflow.actor, 'Item', newSpells);
     let naturesWardEffect = effectUtils.getEffectByIdentifier(workflow.actor, 'naturesWard');
     if (!naturesWardEffect) return;
-    let newChanges = naturesWardEffect.toObject().changes;
+    let newChanges = naturesWardEffect.toObject().system.changes;
     switch (selection) {
         case 'land-arid':
             newChanges[1].value = 'fire';

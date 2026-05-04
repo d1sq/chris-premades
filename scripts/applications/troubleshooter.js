@@ -271,7 +271,6 @@ export async function run() {
         addLine('Notes: ' + scene.notes.size);
         addLine('Regions: ' + scene.regions.size);
         addLine('Sounds: ' + scene.sounds.size);
-        addLine('Templates: ' + scene.templates.size);
         addLine('Tiles: ' + scene.tiles.size);
         addLine('Tokens: ' + scene.tokens.size);
         let nonActors = scene.tokens.filter(i => !i.actor);

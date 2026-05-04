@@ -1,4 +1,8 @@
 import {genericUtils} from '../../utils.js';
+// v14 port: MeasuredTemplate was removed. All "template" references in this file now mean
+// a Region document (foundry.documents.RegionDocument). API surface kept the same names
+// where possible (getTokensInTemplate etc.) so call sites don't have to all change at once.
+// New name aliases (getTokensInRegion, getRegionsContainingToken) are exported alongside.
 function getTokensInShape(shape, scene, {x: offsetX, y: offsetY}={x: 0, y: 0}) {
     let tokens = new Set();
     if (!shape && !scene) return tokens;
@@ -16,26 +20,37 @@ function getTokensInShape(shape, scene, {x: offsetX, y: offsetY}={x: 0, y: 0}) {
     return tokens;
 }
 function getTokensInTemplate(template) {
-    return getTokensInShape(template?.object?.shape, template?.parent, template);
+    return getTokensInRegion(template);
+}
+function getTokensInRegion(region) {
+    let result = new Set();
+    if (!region?.tokens) return result;
+    for (let tokenDoc of region.tokens) {
+        if (tokenDoc.object) result.add(tokenDoc.object);
+    }
+    return result;
 }
 function getTemplatesInToken(token) {
-    let templates = new Set();
+    return getRegionsContainingToken(token);
+}
+function getRegionsContainingToken(token) {
+    let regions = new Set();
     let scene = token?.document?.parent;
-    if (!scene) return templates;
-    let sceneTemplates = scene.templates;
+    if (!scene?.regions) return regions;
     let pointsToTest = getTokenPoints(token.document);
-    for (let template of sceneTemplates) {
-        if (template.object?.shape && pointsToTest.some(i => template.object.testPoint(i))) {
-            templates.add(template);
+    let elevation = token.document.elevation ?? 0;
+    for (let region of scene.regions) {
+        if (pointsToTest.some(p => region.testPoint({x: p.x, y: p.y, elevation}))) {
+            regions.add(region);
         }
     }
-    return templates;
+    return regions;
 }
 function getTokenPoints(token) {
     let points = [];
     let grid = token.parent?.grid;
     if (!grid) return points;
-    if (!grid.isGridless) 
+    if (!grid.isGridless)
         return token.getOccupiedGridSpaceOffsets().map(i => grid.getCenterPoint(i));
     let startX = token.width >= 1 ? 0.5 : (token.width / 2);
     let startY = token.height >= 1 ? 0.5 : (token.height / 2);
@@ -49,9 +64,10 @@ function getTokenPoints(token) {
     }
     return points;
 }
-function findGrids(A, B, template) {
+function findGrids(A, B, region) {
+    // v14: walk a ray and collect grid cells whose center point is inside the Region.
     let locations = new Set();
-    let scene = template.parent;
+    let scene = region?.parent;
     if (!scene) return locations;
     let ray = new foundry.canvas.geometry.Ray(A, B);
     if (!ray.distance) return locations;
@@ -65,132 +81,110 @@ function findGrids(A, B, template) {
         let {i: r1, j: c1} = scene.grid.getOffset(ray.project(t));
         if (r0 === r1 && c0 === c1) continue;
         let {x: x1, y: y1} = scene.grid.getTopLeftPoint({i: r1, j: c1});
-        let contained = template.object.shape.contains(
-            x1 + gridCenter - template.object.center.x,
-            y1 + gridCenter - template.object.center.y
-        );
-        if (contained) locations.add({x: x1, y: y1});
+        if (region.testPoint({x: x1 + gridCenter, y: y1 + gridCenter, elevation: 0})) {
+            locations.add({x: x1, y: y1});
+        }
         prior = [r1, c1];
         if (i === 0) continue;
         if (!scene.grid.testAdjacency({i: r0, j: c0}, {i: r1, j: c1})) {
             let th = tMax[i - 1] + (0.5 / nMax);
             let {x: xh, y: yh} = scene.grid.getTopLeftPoint(ray.project(th));
-            let contained = template.object.shape.contains(
-                xh + gridCenter - template.object.center.x,
-                yh + gridCenter - template.object.center.y
-            );
-            if (contained) locations.add({x: xh, y: yh});
+            if (region.testPoint({x: xh + gridCenter, y: yh + gridCenter, elevation: 0})) {
+                locations.add({x: xh, y: yh});
+            }
         }
     }
     return locations;
 }
-function getCastData(template) {
-    return template.flags['chris-premades']?.castData;
+function getCastData(region) {
+    return region?.flags?.['chris-premades']?.castData;
 }
-function getCastLevel(template) {
-    return getCastData(template)?.castLevel;
+function getCastLevel(region) {
+    return getCastData(region)?.castLevel;
 }
-function getBaseLevel(template) {
-    return getCastData(template)?.baseLevel;
+function getBaseLevel(region) {
+    return getCastData(region)?.baseLevel;
 }
-async function setCastData(template, data) {
-    await template.setFlag('chris-premades', 'castData', data);
+async function setCastData(region, data) {
+    await region.setFlag('chris-premades', 'castData', data);
 }
-async function setCastLevel(template, level) {
-    let data = getCastData(template) ?? {};
+async function setCastLevel(region, level) {
+    let data = getCastData(region) ?? {};
     data.castLevel = level;
-    await setCastData(template, data);
+    await setCastData(region, data);
 }
-async function setBaseLevel(template, level) {
-    let data = getCastData(template) ?? {};
+async function setBaseLevel(region, level) {
+    let data = getCastData(region) ?? {};
     data.baseLevel = level;
-    await setCastData(template, data);
+    await setCastData(region, data);
 }
-function getSaveDC(template) {
-    return getCastData(template)?.saveDC;
+function getSaveDC(region) {
+    return getCastData(region)?.saveDC;
 }
-async function setSaveDC(template, dc) {
-    let data = getCastData(template) ?? {};
+async function setSaveDC(region, dc) {
+    let data = getCastData(region) ?? {};
     data.saveDC = dc;
-    await setCastData(template, data);
+    await setCastData(region, data);
 }
-function getName(template) {
-    return template.flags['chris-premades']?.template?.name ?? genericUtils.translate('CHRISPREMADES.Template.UnknownTemplate');
+function getName(region) {
+    return region?.flags?.['chris-premades']?.template?.name ?? genericUtils.translate('CHRISPREMADES.Template.UnknownTemplate');
 }
-async function setName(template, name) {
-    await template.setFlag('chris-premades', 'template.name', name);
+async function setName(region, name) {
+    await region.setFlag('chris-premades', 'template.name', name);
 }
 async function placeTemplate(templateData, returnTokens=false) {
-    let templateDoc = new CONFIG.MeasuredTemplate.documentClass(templateData, {parent: canvas.scene});
-    let previewTemplate = new game.dnd5e.canvas.AbilityTemplate(templateDoc);
-    let template = false;
-    try {
-        [template] = await previewTemplate.drawPreview();
-    } catch (error) {/* Why does this throw an error when a template isn't placed by the user? */}
-    if (!returnTokens) return template;
-    if (!template) return {template: null, tokens: []};
-    await genericUtils.sleep(100);
-    let tokens = getTokensInTemplate(template);
-    return {template, tokens};
+    // v14 TODO: MeasuredTemplate is gone. dnd5e exposes a Region-based ability template
+    // helper but its exact API/name in v5.3+ is not yet wired in here. The previous
+    // implementation called `new game.dnd5e.canvas.AbilityTemplate(templateDoc).drawPreview()`.
+    // Until a confirmed v14 helper is available, surface a clear runtime error so callers
+    // know the spell needs a region-based replacement, rather than failing silently.
+    throw new Error('chris-premades v14: placeTemplate requires a Region-based ability template helper that has not been wired up yet. The original MeasuredTemplate workflow is removed in Foundry v14.');
 }
-function rayIntersectsTemplate(templateDoc, ray) {
-    return getIntersections(templateDoc.object, ray.A, ray.B, true);
+function rayIntersectsTemplate(region, ray) {
+    return getIntersections(region, ray.A, ray.B, true);
 }
-function getIntersections(templateObj, A, B, boolOnly = false) {
-    if (templateObj.shape.segmentIntersections) {
-        let adjustedA = {
-            x: A.x - templateObj.center.x,
-            y: A.y - templateObj.center.y
-        };
-        let adjustedB = {
-            x: B.x - templateObj.center.x,
-            y: B.y - templateObj.center.y
-        };
-        let intersections = templateObj.shape.segmentIntersections(adjustedA, adjustedB);
-        if (boolOnly) return intersections.length;
-        return intersections.map(i => ({x: i.x + templateObj.center.x, y: i.y + templateObj.center.y}));
+function getIntersections(region, A, B, boolOnly = false) {
+    // v14: Region exposes `polygons` (the computed boundary polygons of all shapes).
+    // Walk every polygon's edges for segment intersection.
+    let polygons = region?.polygons;
+    if (!polygons?.length) {
+        if (boolOnly) return false;
+        return [];
     }
     let intersections = [];
-    let points = templateObj.shape.points;
-    for (let i = 0; i < points.length; i += 2) {
-        let currCoord = {
-            x: points[i] + templateObj.center.x,
-            y: points[i + 1] + templateObj.center.y
-        };
-        let nextCoord = {
-            x: points[(i + 2) % points.length] + templateObj.center.x,
-            y: points[(i + 3) % points.length] + templateObj.center.y
-        };
-        if (foundry.utils.lineSegmentIntersects(A, B, currCoord, nextCoord)) {
-            if (boolOnly) return true;
-            intersections.push(foundry.utils.lineLineIntersection(A, B, currCoord, nextCoord));
+    for (let poly of polygons) {
+        let pts = poly.points;
+        if (!pts?.length) continue;
+        for (let i = 0; i < pts.length; i += 2) {
+            let curr = {x: pts[i], y: pts[i + 1]};
+            let next = {x: pts[(i + 2) % pts.length], y: pts[(i + 3) % pts.length]};
+            if (foundry.utils.lineSegmentIntersects(A, B, curr, next)) {
+                if (boolOnly) return true;
+                intersections.push(foundry.utils.lineLineIntersection(A, B, curr, next));
+            }
         }
     }
     if (boolOnly) return false;
     return intersections;
 }
-async function getSourceActor(template) {
-    return (await fromUuid(template.flags.dnd5e?.origin))?.parent;
+async function getSourceActor(region) {
+    return (await fromUuid(region?.flags?.dnd5e?.origin))?.parent;
 }
-function overlap(template1, template2) {
-    let shape1 = template1.object.shape;
-    let shape2 = template2.object.shape;
-    shape1 = (shape1.type === PIXI.SHAPES.POLY ? shape1 : shape1.toPolygon()).clone();
-    shape2 = (shape2.type === PIXI.SHAPES.POLY ? shape2 : shape2.toPolygon()).clone();
-    for (let i = 0; i < shape1.points.length; i++) {
-        if (i % 2) shape1.points[i] += template1.y;
-        else shape1.points[i] += template1.x;
+function overlap(region1, region2) {
+    // v14: walk polygons of region1 and region2 and check for intersection.
+    let polys1 = region1?.polygons;
+    let polys2 = region2?.polygons;
+    if (!polys1?.length || !polys2?.length) return false;
+    for (let p1 of polys1) {
+        for (let p2 of polys2) {
+            if (p1.intersectPolygon(p2).points.length > 0) return true;
+        }
     }
-    for (let i = 0; i < shape2.points.length; i++) {
-        if (i % 2) shape2.points[i] += template2.y;
-        else shape2.points[i] += template2.x;
-    }
-    let intersects = shape1.intersectPolygon(shape2);
-    return intersects.points.length > 0;
+    return false;
 }
-async function attachToTemplate(template, uuidsToAttach) {
-    let currAttached = template.flags?.['chris-premades']?.attached?.attachedEntityUuids ?? [];
-    await genericUtils.update(template, {
+async function attachToTemplate(region, uuidsToAttach) {
+    let currAttached = region.flags?.['chris-premades']?.attached?.attachedEntityUuids ?? [];
+    await genericUtils.update(region, {
         flags: {
             'chris-premades': {
                 attached: {
@@ -203,7 +197,9 @@ async function attachToTemplate(template, uuidsToAttach) {
 export let templateUtils = {
     getTokensInShape,
     getTokensInTemplate,
+    getTokensInRegion,
     getTemplatesInToken,
+    getRegionsContainingToken,
     findGrids,
     getCastData,
     getCastLevel,

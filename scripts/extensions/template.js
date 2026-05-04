@@ -1,6 +1,8 @@
 import {custom} from '../events/custom.js';
 import {actorUtils, genericUtils, templateUtils} from '../utils.js';
-function preCreateMeasuredTemplate(template, updates, options, userId) {
+function preCreateRegion(template, updates, options, userId) {
+    // v14: `template` is now a RegionDocument; the `flags.dnd5e.origin` convention
+    // for ability-template provenance is preserved by dnd5e v5.3+ on Regions.
     let originActivityUuid = genericUtils.getProperty(template, 'flags.dnd5e.origin');
     if (!originActivityUuid) return;
     let activity = fromUuidSync(originActivityUuid, {strict: false});
@@ -84,15 +86,22 @@ async function templateEffectCreated(template) {
     if (!tokens.size) return;
     for (let token of tokens) await templateEffectTokenEnter(template, token);
 }
-async function preUpdateMeasuredTemplate(template, updates, options, userId) {
-    if (updates.x || updates.y) genericUtils.setProperty(options, 'chris-premades.oldPosition', {x: template.x, y: template.y});
+async function preUpdateRegion(template, updates, options, userId) {
+    // v14: Regions don't carry top-level x/y like MeasuredTemplate did. Position is per-shape.
+    // For attachment tracking, snapshot the centroid of the region's bounds before update.
+    let bounds = template.object?.bounds ?? template.bounds;
+    if (bounds && (updates.shapes || updates.x || updates.y)) {
+        let oldX = bounds.x + (bounds.width ?? 0) / 2;
+        let oldY = bounds.y + (bounds.height ?? 0) / 2;
+        genericUtils.setProperty(options, 'chris-premades.oldPosition', {x: oldX, y: oldY});
+    }
 }
 export let template = {
-    preCreateMeasuredTemplate,
+    preCreateRegion,
     templateEffectTokenEnter,
     templateEffectTokenLeave,
     templateEffectMoved,
     templateEffectDeleted,
     templateEffectCreated,
-    preUpdateMeasuredTemplate
+    preUpdateRegion
 };

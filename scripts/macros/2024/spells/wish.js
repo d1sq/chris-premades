@@ -36,9 +36,9 @@ async function instantHealth({trigger, workflow}) {
             let found = false;
             abilities.forEach(ability => {
                 if (found) return;
-                if (effect.changes.find(i => i.key === 'system.abilities.' + ability + '.value' && i.value < 0)) found = true;
+                if (effect.system.changes.find(i => i.key === 'system.abilities.' + ability + '.value' && i.value < 0)) found = true;
             });
-            if (effect.changes.find(i => i.key === 'system.attributes.hp.tempmax' && i.value < 0)) found = true;
+            if (effect.system.changes.find(i => i.key === 'system.attributes.hp.tempmax' && i.value < 0)) found = true;
             if (found) await genericUtils.remove(effect);
         }));
         await genericUtils.update(token.actor, {'system.attributes.hp.value': token.actor.system.attributes.hp.max});

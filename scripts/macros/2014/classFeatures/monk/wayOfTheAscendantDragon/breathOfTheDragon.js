@@ -79,7 +79,8 @@ async function early({workflow}) {
         }
     };
     if (shape === 'line') templateData.width = 5;
-    if (shape === 'cone') templateData.angle = CONFIG.MeasuredTemplate.defaults.angle;
+    // v14: CONFIG.MeasuredTemplate is gone; cone default angle was historically 53 degrees.
+    if (shape === 'cone') templateData.angle = 53;
     let {template, tokens} = await templateUtils.placeTemplate(templateData, true);
     await workflowUtils.updateTargets(workflow, tokens);
     workflow.templateUuid = template.uuid;

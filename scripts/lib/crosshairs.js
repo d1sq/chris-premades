@@ -1,5 +1,13 @@
+// v14: foundry.canvas.placeables.MeasuredTemplate was removed (Scene Regions absorbed templates).
+// This entire class needs a rewrite under the Region API. Guard the extends so the module
+// can still load on v14 — any actual use of Crosshairs will throw a clear error.
+const _MTBase = foundry.canvas.placeables?.MeasuredTemplate ?? class {
+    constructor() {
+        throw new Error('chris-premades: Crosshairs requires MeasuredTemplate which was removed in Foundry v14. This feature needs to be ported to Scene Regions.');
+    }
+};
 // eslint-disable-next-line no-undef
-export class Crosshairs extends foundry.canvas.placeables.MeasuredTemplate {
+export class Crosshairs extends _MTBase {
     constructor(config, callbacks = {}) {
         const templateData = {
             t: config.shape ?? 'circle',
@@ -129,7 +137,8 @@ export class Crosshairs extends foundry.canvas.placeables.MeasuredTemplate {
     }
     // Returns the active crosshairs object based on tag given
     static getCrosshair(tag) {
-        return canvas.templates.preview.children.find(child => child.tag === tag);
+        // v14: canvas.templates is gone. Region preview lives on canvas.regions.preview.
+        return (canvas.regions ?? canvas.templates)?.preview?.children?.find(child => child.tag === tag);
     }
     static getSnappedPosition({x,y}, resolution){
         const offset = resolution < 0 ? canvas.grid.size/2 : 0;

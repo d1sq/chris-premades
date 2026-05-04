@@ -23,6 +23,66 @@ function templateToRegionShape(template, {hole = false} = {}) {
         points: points.map((pt, ind) => ind % 2 ? pt + template.y : pt + template.x)
     };
 }
+/**
+ * v14: convert a legacy MeasuredTemplate template data payload (t, x, y, distance,
+ * direction, angle, width) into a Region shapes[0] entry. Used by AOE spell macros
+ * that previously created MeasuredTemplates directly.
+ */
+function templateDataToRegionShape(templateData, {hole = false} = {}) {
+    let scene = canvas.scene;
+    let pixelsPerUnit = scene.grid.size / scene.grid.distance;
+    let distancePx = (templateData.distance ?? 0) * pixelsPerUnit;
+    let dirRad = Math.toRadians(templateData.direction ?? 0);
+    switch (templateData.t) {
+        case 'circle': {
+            return {hole, type: 'circle', x: templateData.x, y: templateData.y, radius: distancePx};
+        }
+        case 'cone': {
+            let angleRad = Math.toRadians(templateData.angle ?? 53);
+            let p1x = templateData.x + distancePx * Math.cos(dirRad - angleRad / 2);
+            let p1y = templateData.y + distancePx * Math.sin(dirRad - angleRad / 2);
+            let p2x = templateData.x + distancePx * Math.cos(dirRad + angleRad / 2);
+            let p2y = templateData.y + distancePx * Math.sin(dirRad + angleRad / 2);
+            return {hole, type: 'polygon', points: [templateData.x, templateData.y, p1x, p1y, p2x, p2y]};
+        }
+        case 'rect': {
+            let dist = distancePx;
+            return {hole, type: 'rectangle', x: templateData.x, y: templateData.y, width: dist, height: dist};
+        }
+        case 'ray': {
+            let widthPx = (templateData.width ?? 1) * pixelsPerUnit;
+            let halfW = widthPx / 2;
+            let perpX = -Math.sin(dirRad) * halfW;
+            let perpY = Math.cos(dirRad) * halfW;
+            let endX = templateData.x + distancePx * Math.cos(dirRad);
+            let endY = templateData.y + distancePx * Math.sin(dirRad);
+            return {
+                hole, type: 'polygon',
+                points: [
+                    templateData.x + perpX, templateData.y + perpY,
+                    templateData.x - perpX, templateData.y - perpY,
+                    endX - perpX, endY - perpY,
+                    endX + perpX, endY + perpY
+                ]
+            };
+        }
+        default:
+            return {hole, type: 'circle', x: templateData.x, y: templateData.y, radius: distancePx};
+    }
+}
+/**
+ * v14: convert a legacy MeasuredTemplate template data payload into a Region
+ * create payload (with `shapes`). Preserves x/y/origin/visibility info via the
+ * shape itself; behaviors and other Region-specific config are left to callers.
+ */
+function templateDataToRegionData(templateData, {name, hole = false, hidden = false, flags} = {}) {
+    return {
+        name: name ?? templateData.name ?? 'Template',
+        shapes: [templateDataToRegionShape(templateData, {hole})],
+        visibility: hidden ? 0 : (templateData.visibility ?? 2),
+        ...(flags ? {flags} : {})
+    };
+}
 function getCastData(region) {
     return region.flags['chris-premades']?.castData;
 }
@@ -94,6 +154,8 @@ async function getOrigin(region) {
 export let regionUtils = {
     createRegions,
     templateToRegionShape,
+    templateDataToRegionShape,
+    templateDataToRegionData,
     getCastData,
     getCastLevel,
     getBaseLevel,
