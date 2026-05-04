@@ -137,7 +137,8 @@ export class Crosshairs extends _MTBase {
     }
     // Returns the active crosshairs object based on tag given
     static getCrosshair(tag) {
-        return canvas.templates.preview.children.find(child => child.tag === tag);
+        // v14: canvas.templates is gone. Region preview lives on canvas.regions.preview.
+        return (canvas.regions ?? canvas.templates)?.preview?.children?.find(child => child.tag === tag);
     }
     static getSnappedPosition({x,y}, resolution){
         const offset = resolution < 0 ? canvas.grid.size/2 : 0;

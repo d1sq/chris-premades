@@ -122,8 +122,8 @@ class EffectDirectory extends foundry.applications.sidebar.DocumentDirectory {
                         },
                         // eslint-disable-next-line no-undef
                         content: await foundry.applications.handlebars.renderTemplate('templates/apps/import-data.hbs', {
-                            hint1: game.i18n.format('DOCUMENT.ImportDataHint1', {document: 'ActiveEffect'}),
-                            hint2: game.i18n.format('DOCUMENT.ImportDataHint2', {name: document.name})
+                            hint1: game.i18n.localize('DOCUMENT.ImportDataHint1', {document: 'ActiveEffect'}),
+                            hint2: game.i18n.localize('DOCUMENT.ImportDataHint2', {name: document.name})
                         }),
                         yes: {
                             icon: 'fa-solid fa-file-import',

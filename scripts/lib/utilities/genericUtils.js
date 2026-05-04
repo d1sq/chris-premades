@@ -10,7 +10,7 @@ function translate(key) {
     return game.i18n.localize(key);
 }
 function format(key, obj) {
-    return game.i18n.format(key, obj);
+    return game.i18n.localize(key, obj);
 }
 function setProperty(object, key, value) {
     return foundry.utils.setProperty(object, key, value);
