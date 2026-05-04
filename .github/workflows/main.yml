@@ -59,11 +59,6 @@ jobs:
         artifacts: './module.json, ./module.zip'
         tag: ${{ github.event.release.tag_name }}
         body: ${{ github.event.release.body }}
-    - name: FoundryVTT AutoPublish
-      uses: fjogeleit/http-request-action@v2
-      continue-on-error: true
-      with:
-        url: 'https://foundryvtt.com/_api/packages/release_version/'
-        method: 'POST'
-        customHeaders: '{"Content-Type": "application/json", "Authorization" : "${{ secrets.FOUNDRY_KEY }}"}'
-        data: '{"dry_run": false, "id" : "chris-premades", "release": {"version" :  "${{env.VERSION}}", "manifest": "${{env.FOUNDRY_MANIFEST}}", "notes" : "https://github.com/chrisk123999/chris-premades/blob/master/CHANGELOG.md", "compatibility" : {"minimum": "13", "verified": "13", "maximum": "13"} } }'
+    # FoundryVTT AutoPublish step removed for personal fork — it required the
+    # original maintainer's FOUNDRY_KEY secret and registers the module under
+    # the public 'chris-premades' id on foundryvtt.com.

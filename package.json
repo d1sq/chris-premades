@@ -13,14 +13,14 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/chrisk123999/chris-premades.git"
+    "url": "git+https://github.com/d1sq/chris-premades.git"
   },
   "author": "",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/chrisk123999/chris-premades/issues"
+    "url": "https://github.com/d1sq/chris-premades/issues"
   },
-  "homepage": "https://github.com/chrisk123999/chris-premades#readme",
+  "homepage": "https://github.com/d1sq/chris-premades#readme",
   "dependencies": {
     "@foundryvtt/foundryvtt-cli": "^1.0.2",
     "terser-webpack-plugin": "^5.3.9",
