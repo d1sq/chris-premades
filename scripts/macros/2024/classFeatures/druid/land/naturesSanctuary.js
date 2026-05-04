@@ -11,7 +11,7 @@ async function use({workflow}) {
             {
                 key: 'system.traits.dr.value',
                 mode: 2,
-                value: effectUtils.getEffectByIdentifier(workflow.actor, 'naturesWard')?.changes[1].value ?? 'fire',
+                value: effectUtils.getEffectByIdentifier(workflow.actor, 'naturesWard')?.system.changes[1].value ?? 'fire',
                 priority: 20
             }
         ]

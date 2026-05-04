@@ -174,8 +174,8 @@ export class EffectMedkit extends HandlebarsApplicationMixin(ApplicationV2) {
                 }
             },
             overTime: {
-                original: effect?.changes?.find(i => i.key === 'flags.midi-qol.OverTime')?.value,
-                show: effect?.changes?.find(i => i.key === 'flags.midi-qol.OverTime')?.value ? true : false
+                original: effect?.system.changes?.find(i => i.key === 'flags.midi-qol.OverTime')?.value,
+                show: effect?.system.changes?.find(i => i.key === 'flags.midi-qol.OverTime')?.value ? true : false
             },
             macros: {
                 effect: JSON?.stringify(effect.flags['chris-premades']?.macros?.effect) ?? '',
