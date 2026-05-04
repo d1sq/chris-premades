@@ -1,5 +1,13 @@
+// v14: foundry.canvas.placeables.MeasuredTemplate was removed (Scene Regions absorbed templates).
+// This entire class needs a rewrite under the Region API. Guard the extends so the module
+// can still load on v14 — any actual use of Crosshairs will throw a clear error.
+const _MTBase = foundry.canvas.placeables?.MeasuredTemplate ?? class {
+    constructor() {
+        throw new Error('chris-premades: Crosshairs requires MeasuredTemplate which was removed in Foundry v14. This feature needs to be ported to Scene Regions.');
+    }
+};
 // eslint-disable-next-line no-undef
-export class Crosshairs extends foundry.canvas.placeables.MeasuredTemplate {
+export class Crosshairs extends _MTBase {
     constructor(config, callbacks = {}) {
         const templateData = {
             t: config.shape ?? 'circle',
